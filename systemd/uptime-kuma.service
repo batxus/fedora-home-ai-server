@@ -1,0 +1,14 @@
+[Unit]
+Description=Uptime Kuma Monitoring
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/uptime-kuma
+ExecStart=/usr/bin/node /opt/uptime-kuma/server/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

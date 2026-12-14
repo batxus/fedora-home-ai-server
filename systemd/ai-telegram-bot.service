@@ -1,0 +1,14 @@
+[Unit]
+Description=Local AI Telegram Bot
+After=network-online.target llama-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/ai-telegram-bot.env
+ExecStart=/usr/bin/python3 /usr/local/bin/ai-telegram-bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

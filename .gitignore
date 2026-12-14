@@ -1,0 +1,7 @@
+.env
+*.env
+*.toml
+*.yaml
+*.gguf
+*.jar
+__pycache__/

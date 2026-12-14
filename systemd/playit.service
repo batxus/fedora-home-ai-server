@@ -1,0 +1,13 @@
+[Unit]
+Description=Playit.gg Tunnel Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/playit --secret_path /etc/playit.toml -s
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

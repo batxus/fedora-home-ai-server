@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Panel — Qwen3.5 + Sistem Monitörü</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0f1117; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+    .topbar {
+      height: 48px; background: #161a23; border-bottom: 1px solid #262c3a;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; gap: 12px; font-size: 13px; overflow-x: auto; white-space: nowrap;
+    }
+    .metrics { display: flex; align-items: center; gap: 14px; }
+    .chip { display: flex; align-items: center; gap: 6px; background: #1e2432; padding: 4px 10px; border-radius: 6px; border: 1px solid #2c3447; }
+    .label { color: #9ca3af; font-size: 11px; text-transform: uppercase; }
+    .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cores { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+    .core-bar { width: 6px; background: #2c3447; border-radius: 2px; height: 100%; position: relative; overflow: hidden; }
+    .core-fill { position: absolute; bottom: 0; left: 0; right: 0; background: #38bdf8; transition: height .3s; }
+    .ok { color: #34d399; }
+    .warn { color: #fbbf24; }
+    .hot { color: #f87171; }
+    .links { display: flex; align-items: center; gap: 8px; }
+    .btn { color: #93c5fd; text-decoration: none; font-size: 12px; padding: 4px 9px; border-radius: 6px; border: 1px solid #2c3447; background: #1e2432; }
+    .btn:hover { background: #283044; }
+    iframe { width: 100%; height: calc(100% - 48px); border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="metrics">
+      <div class="chip">
+        <span class="label">CPU</span>
+        <span id="cpu" class="val">--%</span>
+        <div id="cores" class="cores" title="Çekirdekler"></div>
+      </div>
+      <div class="chip">
+        <span class="label">Hız</span>
+        <span id="freq" class="val">-- GHz</span>
+      </div>
+      <div class="chip">
+        <span class="label">Sıcaklık</span>
+        <span id="temp" class="val">--°C</span>
+      </div>
+      <div class="chip">
+        <span class="label">RAM</span>
+        <span id="ram" class="val">-- / -- GB</span>
+      </div>
+      <div class="chip">
+        <span class="label">AI Model</span>
+        <span id="llama" class="val">-- GB</span>
+      </div>
+      <div class="chip">
+        <span class="label">Load</span>
+        <span id="load" class="val">--</span>
+      </div>
+    </div>
+    <div class="links">
+      <a class="btn" href="/" target="_blank">Tam Ekran AI</a>
+      <a class="btn" id="cockpit" href="#" target="_blank">Cockpit</a>
+    </div>
+  </div>
+  <iframe src="/"></iframe>
+  <script>
+    document.getElementById("cockpit").href = "https://" + location.hostname + ":9090";
+    function cls(v, w, h) { return v >= h ? "val hot" : v >= w ? "val warn" : "val ok"; }
+    async function tick() {
+      try {
+        const d = await (await fetch("/sys-api")).json();
+        const cpuEl = document.getElementById("cpu");
+        cpuEl.textContent = d.cpu_total.toFixed(0) + "%";
+        cpuEl.className = cls(d.cpu_total, 70, 90);
+
+        const coresEl = document.getElementById("cores");
+        if (coresEl.children.length !== d.cpu_cores.length) {
+          coresEl.innerHTML = d.cpu_cores.map(() => `<div class="core-bar"><div class="core-fill"></div></div>`).join("");
+        }
+        d.cpu_cores.forEach((p, i) => {
+          const fill = coresEl.children[i].firstChild;
+          fill.style.height = Math.max(8, p) + "%";
+          fill.style.background = p >= 90 ? "#f87171" : p >= 70 ? "#fbbf24" : "#38bdf8";
+          coresEl.children[i].title = `Çekirdek ${i}: ${p}%`;
+        });
+
+        document.getElementById("freq").textContent = (d.freq_mhz / 1000).toFixed(2) + " GHz";
+
+        const tempEl = document.getElementById("temp");
+        if (d.temp_c !== null) {
+          tempEl.textContent = d.temp_c + "°C";
+          tempEl.className = cls(d.temp_c, 75, 88);
+        }
+
+        const ramEl = document.getElementById("ram");
+        ramEl.textContent = `${d.mem_used_gb} / ${d.mem_total_gb} GB (${d.mem_pct}%)`;
+        ramEl.className = cls(d.mem_pct, 75, 90);
+
+        document.getElementById("llama").textContent = `${d.llama_mem_gb} GB (${d.llama_cpu_pct}% CPU)`;
+        document.getElementById("load").textContent = d.load.join(" ");
+      } catch (e) {}
+    }
+    tick();
+    setInterval(tick, 1200);
+  </script>
+</body>
+</html>
